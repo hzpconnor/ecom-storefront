@@ -1,0 +1,56 @@
+# First document: shared defaults from ecom-commons. Service settings go into the document below.
+spring:
+  config:
+    import: classpath:ecom-commons.yaml
+---
+spring:
+  application:
+    name: ${SPRING_APPLICATION_NAME:shop-bff}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      database: ${REDIS_DATABASE:1}
+  session:
+    timeout: 8h
+    data:
+      redis:
+        namespace: ecom:session
+server:
+  servlet:
+    context-path: /api/shop
+ecom:
+  shop:
+    # Public base URL of the storefront; used for the OIDC redirect URI, the post login redirect
+    # and the cashier URL of a payment.
+    public-base-url: ${SHOP_PUBLIC_BASE_URL:https://shop.xinxi.space}
+    issuer-uri: ${KEYCLOAK_ISSUER_URI:https://auth.xinxi.space/realms/ecom}
+    keycloak-base-url: ${KEYCLOAK_BASE_URL:http://keycloak.ecom-platform.svc.cluster.local:8080}
+    realm: ${KEYCLOAK_REALM:ecom}
+    jwk-set-uri: ${KEYCLOAK_JWKS_URI:http://keycloak.ecom-platform.svc.cluster.local:8080/realms/ecom/protocol/openid-connect/certs}
+    client-id: ${OAUTH_CLIENT_ID:ecom-shop-bff}
+    client-secret: ${OAUTH_CLIENT_SECRET:}
+  clients:
+    user-service:
+      url: ${USER_SERVICE_URL:http://user-service.ecom-app.svc.cluster.local:8080}
+    product-service:
+      url: ${PRODUCT_SERVICE_URL:http://product-service.ecom-app.svc.cluster.local:8080}
+    pricing-service:
+      url: ${PRICING_SERVICE_URL:http://pricing-service.ecom-app.svc.cluster.local:8080}
+    inventory-service:
+      url: ${INVENTORY_SERVICE_URL:http://inventory-service.ecom-app.svc.cluster.local:8080}
+    cart-service:
+      url: ${CART_SERVICE_URL:http://cart-service.ecom-app.svc.cluster.local:8080}
+    order-service:
+      url: ${ORDER_SERVICE_URL:http://order-service.ecom-app.svc.cluster.local:8080}
+    payment-service:
+      url: ${PAYMENT_SERVICE_URL:http://payment-service.ecom-app.svc.cluster.local:8080}
+    promotion-service:
+      url: ${PROMOTION_SERVICE_URL:http://promotion-service.ecom-app.svc.cluster.local:8080}
+    shipping-service:
+      url: ${SHIPPING_SERVICE_URL:http://shipping-service.ecom-app.svc.cluster.local:8080}
+    notification-service:
+      url: ${NOTIFICATION_SERVICE_URL:http://notification-service.ecom-app.svc.cluster.local:8080}
+logging:
+  level:
+    com.xinxi.ecom.shopbff: INFO
