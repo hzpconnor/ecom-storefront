@@ -8,11 +8,12 @@ page application. Contracts live in `ecom-contracts` (`conventions.md`, `topolog
 
 Spring Boot 4 aggregation layer under the context path `/api/shop`.
 
-- OIDC authorization code flow against the Keycloak client `ecom-shop-bff`; the session lives in
-  Redis database 1 (namespace `ecom:session`) behind the cookie `ECOM_SESSION`
+- OIDC authorization code flow against the Keycloak client `ecom-shop-bff` with the fixed redirect
+  URI `https://shop.xinxi.space/api/shop/login/oauth2/code/keycloak`; the session lives in Redis
+  database 1 (namespace `ecom:session`, timeout 8 h) behind the cookie `ECOM_SESSION`
   (HttpOnly, Secure, SameSite=Lax, path `/`).
-- CSRF protection with the readable cookie `XSRF-TOKEN` and the header `X-XSRF-TOKEN`; a failure is
-  answered with 403 `CSRF_INVALID`.
+- CSRF protection with the readable cookie `XSRF-TOKEN` and the header `X-XSRF-TOKEN`, for anonymous
+  requests as well; a failure is answered with 403 `CSRF_INVALID`.
 - `Cache-Control: no-store` on every answer, `X-Request-Id` accepted, echoed and propagated to the
   downstream services.
 - The access token of the authorized client of the session is forwarded to the services; the SPA
@@ -29,18 +30,21 @@ Endpoints: `/auth/me`, `/auth/register`, `/logout`, `/home`, `/categories`, `/pr
 `/notifications/{notificationId}/read`, `/notifications:read-all`.
 
 Configuration comes from environment variables, see `conventions.md` section 6. `SHOP_PUBLIC_BASE_URL`
-(default `https://shop.xinxi.space`) is the only variable beyond that list: it builds the OIDC
-redirect URI, the post login redirect and the cashier URL of a payment.
+(default `https://shop.xinxi.space`) builds the OIDC redirect URI, the post login redirect and the
+cashier URL of a payment; the ten optional `<SERVICE>_URL` variables (for example `USER_SERVICE_URL`)
+override the default `http://<service>.ecom-app.svc.cluster.local:8080` of a downstream client.
 
 ### Build, test, image
 
     mvn -B verify                      # unit tests (*Test) and the integration test (*IT)
     mvn -B package jib:buildTar -DskipTests
     sudo ctr -n k8s.io images import shop-bff/target/jib-image.tar
-    sudo ctr -n k8s.io images rm docker.io/ecom/shop-bff:latest   # if the import created it
+    sudo ctr -n k8s.io images rm docker.io/ecom/shop-bff:latest   # the tar also carries latest
 
 `ShopBffIT` runs against embedded PostgreSQL, Kafka and Redis and a stub of Keycloak and of the ten
-business services; the login is a real authorization code flow against that stub.
+business services; the login is a real authorization code flow against that stub. The parent POM and
+`ecom-commons` are resolved from the local Maven repository, so `ecom-platform` must be installed
+once (`mvn -B install`) before the first build.
 
 ### Deploy
 
